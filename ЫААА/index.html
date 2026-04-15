@@ -1,0 +1,372 @@
+DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Эхо тайги — Интерактивная карта</title>
+    <style>
+       :root {
+            --primary: #1a2a3a;
+            --accent: #00d2ff;
+            --glass: rgba(255, 255, 255, 0.98);
+            --text: #2c3e50;
+            /* Ссылка на ваш фоновый паттерн */
+            --bg-image: url('https://img.freepik.com/premium-vector/beautiful-geometric-seamless-pattern_630065-6218.jpg?semt=ais_hybrid');
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            /* Установка фона */
+            background-image: var(--bg-image);
+            background-attachment: fixed; /* Фон остается на месте при скролле */
+            background-repeat: repeat;    /* Узор дублируется */
+            background-size: auto;        /* Сохраняем размер паттерна */
+            
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background: rgba(64, 79, 95, 0.651); /* Сделал чуть прозрачнее для стиля */
+            backdrop-filter: blur(5px);       /* Эффект размытия под шапкой */
+            color: rgb(235, 235, 252);
+            width: 100%;
+            text-align: center;
+            padding: 25px 0;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+        .map-wrapper {
+            position: relative;
+            margin: 40px auto;
+            width: 900px;
+            max-width: 95%;
+            line-height: 0;
+        }
+        .map-image {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .dot {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: var(--accent);
+            border: 3px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.7);
+            transition: all 0.3s ease;
+        }
+        .dot:hover {
+            transform: translate(-50%, -50%) scale(1.4);
+            background: white;
+            border-color: var(--accent);
+        }
+        #modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        #modal-window {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--glass);
+            width: 90%;
+            max-width: 500px;
+            border-radius: 20px;
+            overflow: hidden;
+            z-index: 1001;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .close-x {
+            position: absolute;
+            top: 15px; right: 20px;
+            font-size: 35px;
+            cursor: pointer;
+            color: white;
+            z-index: 1005;
+            line-height: 1;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .slider-area {
+            width: 100%;
+            height: 300px;
+            background: #000;
+            position: relative;
+        }
+        #m-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.8s ease-in-out;
+        }
+        .m-content {
+            padding: 25px;
+        }
+        .m-content h2 { margin: 0 0 10px 0; color: var(--primary); font-size: 24px; }
+        .m-content ul {
+            padding-left: 20px;
+            margin: 15px 0;
+            font-size: 15px;
+            color: #444;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .btn {
+            flex: 1;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-speech { background: #3498db; }
+        .btn-music { background: #2ecc71; }
+        .btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>ЭХО ТАЙГИ</h1>
+    <p>Интерактивная карта культурного наследия Дальнего Востока</p>
+</header>
+
+<div class="map-wrapper">
+    <img src="map.jpg" class="map-image" alt="Карта">
+    <div class="dot" style="top: 18%; left: 30%;" onclick="openPopUp('dolgan')" title="Долганы"></div>
+    <div class="dot" style="top: 28%; left: 65%;" onclick="openPopUp('yukaghir')" title="Юкагиры"></div>
+    <div class="dot" style="top: 22%; left: 85%;" onclick="openPopUp('kerek')" title="Кереки"></div>
+    <div class="dot" style="top: 48%; left: 90%;" onclick="openPopUp('aleut')" title="Алеуты"></div>
+    <div class="dot" style="top: 62%; left: 75%;" onclick="openPopUp('itelmen')" title="Ительмены"></div>
+    <div class="dot" style="top: 72%; left: 48%;" onclick="openPopUp('negidal')" title="Негидальцы"></div>
+    <div class="dot" style="top: 78%; left: 58%;" onclick="openPopUp('nivkh')" title="Нивхи"></div>
+    <div class="dot" style="top: 84%; left: 45%;" onclick="openPopUp('orochi')" title="Орочи"></div>
+    <div class="dot" style="top: 90%; left: 40%;" onclick="openPopUp('udege')" title="Удэгейцы"></div>
+    <div class="dot" style="top: 92%; left: 65%;" onclick="openPopUp('ainu')" title="Айны"></div>
+</div>
+
+<div id="modal-overlay" onclick="closePopUp()">
+    <div id="modal-window" onclick="event.stopPropagation()">
+        <span class="close-x" onclick="closePopUp()">&times;</span>
+        <div class="slider-area">
+            <img id="m-img" src="" alt="фото">
+        </div>
+        <div class="m-content">
+            <h2 id="m-title">Название</h2>
+            <p><b> 📍  Регион:</b> <span id="m-location"></span></p>
+            <div id="m-desc"></div>
+            <div class="btn-group">
+                <button class="btn btn-speech" onclick="handleAudio('speech')"> 🗣️  Речь</button>
+                <button class="btn btn-music" onclick="handleAudio('music')"> 🎵  Музыка</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const narodData = {
+    'itelmen': {
+        name: "Ительмены", loc: "Камчатский край",
+        facts: [
+            "Ительмены — одни из древнейших обитателей Камчатки.",
+            "Главным божеством и творцом мира в их мифологии считается Кутх (Ворон). О нем сложено множество сказок, где он выступает то как мудрец, то как весельчак и плут.",
+            "Праздник «Алхалалалай» - это главный обрядовый праздник завершения хозяйственного цикла. Его фишка — невероятно энергичные танцы до упаду, которые могут длиться много часов подряд."
+        ],
+        images: ["https://avatars.mds.yandex.net/i?id=181c887497cae0f7c8c0b7a185a7bdae_l-5351135-images-thumbs&n=13", "https://kam-kray.ru/upload/000/u10/e/0/proekt-itelmeny-aborigeny-kamchatki-predstavit-itelmenskii-ansambl-photo-big.jpg", "https://mf.b37mrtl.ru/rbthmedia/images/2020.07/original/5f16eb7615e9f97d5658667d.jpg"],
+        speech: "lan_itel.mp3", music: "mus_itel.mp3"
+    },
+    'aleut': {
+        name: "Алеуты", loc: "Командорские острова",
+        facts: [
+"Традиционная одежда алеутов (парка) шилась из шкурок топориков или гагар перьями внутрь. На одну такую парку уходило до 40–50 птиц.",
+"Алеутские женщины славятся искусством плетения из трав. Их корзины и циновки настолько плотные, что в них можно переносить воду.",
+"В отличие от многих соседей, алеуты в древности практиковали мумификацию знатных людей, сохраняя тела в пещерах в сидячем положении.",
+],
+        images: ["https://media.nazaccent.ru/cache/04/7f/047f293a0fc086798e4af10f39065c21.jpg", "https://avatars.dzeninfra.ru/get-zen_doc/271828/pub_68ceda184f779e33f500cf58_68dbafeff1b6032b84c91cb4/scale_1200", "https://i.pinimg.com/736x/20/ab/82/20ab82d0b64ab410d4829a035fe6be1f.jpg"],
+        speech: "lan_ale.mp3", music: "mus_ale.mp3"
+    },
+    'nivkh': {
+        name: "Нивхи", loc: "Сахалин, низовья Амура",
+        facts: [
+            "Нивхи считаются древнейшим коренным населением Сахалина и низовьев Амура, а их язык не родственен ни одному другому языку в мире.",
+            "В нивхском языке существует около 20 способов счета в зависимости от того, что именно считают: лодки, неводы, связки сушеной рыбы или парные предметы.",
+            "Медвежий праздник: Одно из важнейших событий жизни. Медвежонка воспитывали в клетке несколько лет, кормили лучшей едой, а затем приносили в жертву, веря, что его душа отправится к «Горному хозяину» с просьбами о благополучии для людей."
+        ],
+        images: ["https://avatars.mds.yandex.net/i?id=9f605fded57377d5e47246a63b72047f_l-5672852-images-thumbs&n=13", "https://media.nazaccent.ru/cache/ea/38/ea382093b55ae213ab576f8fa4ba45ee.jpg", "https://cdn.culture.ru/images/6a345377-58c0-5c8c-9750-b81a7b9bb146"],
+        speech: "lan_niv.mp3", music: "mus_niv.mp3"
+    },
+    'orochi': {
+        name: "Орочи", loc: "Хабаровский край",
+        facts: [
+            "Традиционная одежда этого народа украшалась сложной вышивкой в виде спиралей.",
+            "В традиционном мировоззрении орочей тигр занимал центральное место. Его почитали как священное существо — божество или «горного человека».",
+            "У орочей существовали особые традиции захоронения, отличающиеся от привычных наземных. Умерших помещали в специальные деревянные срубы, которые затем устанавливали на деревьях."
+        ],
+        images: ["https://atlaskmns.ru/gal/orochi/people_orochi_spirit_pic003.jpg", "https://arctic-megapedia.com/wp-content/uploads/2020/12/orochi-obshestvo.jpg", "https://arkti.ru/images/people/peo156.png"],
+        speech: "lan_oro.mp3", music: "mus_oro.mp3"
+    },
+    'negidal': {
+        name: "Негидальцы", loc: "Низовья Амура и Амгуни",
+        facts: [
+            "Название означает «береговой».",
+            "Внутри народа исторически сложилось четкое разделение на две группы: оседлых рыболовов и кочевых оленеводов. Это позволяло эффективно использовать природные ресурсы.",
+            "Негидальцы известны как мастера работы с берестой. Из этого материала они создавали не только предметы быта, но и художественные изделия."
+        ],
+        images: ["https://api.национальнаяполитика.рф/uploads/Veshala_dlya_vyaleniya_ryby_prosushivaniya_setej_i_nevodov_ustanavlivayut_ryadom_s_zhilishhem_e87511bf23.png", "https://cdn.fishki.net/upload/post/2025/07/21/4887609/671d46637c10910e8e014ff8ab192afc.png", "https://www.culture.ru/_next/image?url=https%3A%2F%2Fcdn.culture.ru%2Fc%2F95215.1020x.jpg&w=1920&q=75"],
+        speech: "lan_neg.mp3", music: "mus_neg.mp3"
+    },
+    'yukaghir': {
+        name: "Юкагиры", loc: "Бассейн реки Колыма",
+        facts: [
+            "Юкагиры являются прямыми потомками древнейшего населения Северо-Восточной Сибири, жившего там еще до прихода других народов.",
+            "В культуре юкагиров зафиксирован необычный обычай: после свадьбы муж переезжал жить в семью своей жены.",
+            "У юкагиров существовала самобытная форма общения — женская берестяная письменность, называемая «тосы»."
+        ],
+        images: ["https://заря-яны.рф/wp-content/uploads/2023/08/whatsapp-image-2023-08-15-at-14.02.22.jpeg", "https://ulus.media/wp-content/uploads/2023/08/14523d51686de7deb9ae920d50b9706e-1.jpeg", "https://goarctic.ru/upload/iblock/b24/b24c33b137fae08e6546109b99f6d401.jpg"],
+        speech: "lan_yka.mp3", music: "mus_yka.mp3"
+    },
+    'udege': {
+        name: "Удэгейцы", loc: "Приморский край",
+        facts: [
+            "Удэгейцы верили, что у каждого дерева, скалы или реки есть свой дух-хозяин. Перед охотой они приносили бескровные жертвы.",
+            "Мастерски обрабатывали кожу кеты. Такая одежда была незаменима в сырой тайге, так как не промокала.",
+            "Благодаря книге Владимира Арсеньева и фильму Акиры Куросавы мир узнал о мудрости этого народа."
+        ],
+        images: ["https://atlaskmns.ru/files/udegeicy/people_udegeicy_modart_pic004.jpg", " https://avatars.mds.yandex.net/i?id=dc0392642c24e709ae191fe523f4ed51_l-5243680-images-thumbs&n=13 ", " https://cyrillitsa.ru/wp-content/uploads/2019/10/1-93.jpg "],
+        speech: "lan_yde.mp3", music: "mus_yde.mp3"
+    },
+    'ainu': {
+        name: "Айны", loc: "Курильские о-ва",
+        facts: [
+            "Айны выделялись своими физическими характеристиками — для них были характерны выраженные европейские черты лица и густые бороды.",
+            "Айны оказали значительное влияние на культуру Японии, в том числе и на формирование кодекса самураев.",
+            "Являются обладателями одной из старейших в мире традиций изготовления гончарных изделий."
+        ],
+        images: ["https://cont.ws/uploads/pic/2019/7/ainujp22.bmp", "https://avatars.mds.yandex.net/i?id=f08090ccc49cb623277a385a688b7eb4_l-7755770-images-thumbs&n=13", "https://cont.ws/uploads/pic/2019/7/ainujp22.bmp"],
+        speech: "lan_ayn.mp3", music: "mus_ayn.mp3"
+    },
+    'kerek': {
+        name: "Кереки", loc: "Чукотка",
+        facts: [
+            "Самоназвание народа — «анкалгакку». В переводе означает «приморские люди».",
+            "Традиционные зимние жилища представляли собой углубленные в землю постройки с каркасом из плавника и костей китов.",
+            "В фольклоре огромное место занимают легенды о морских духах. Особое почтение выражалось ворону и духам-хозяевам моря."
+        ],
+        images: ["https://avatars.dzeninfra.ru/get-zen_doc/271828/pub_690736cc123bca62f439d8f3_6907396bb155c458bf714b79/scale_1200", " https://cdnstatic.rg.ru/uploads/images/227/19/34/RIAN_2313531.HR.ru.jpg ", " https://avatars.mds.yandex.net/i?id=9bd2ca2163d7fd6d36767a5c43b33e9f_l-7758455-images-thumbs&n=13 "],
+        speech: "lan_ker.mp3", music: "mus_ker.mp3"
+    },
+    'dolgan': {
+        name: "Долганы", loc: "Якутия и Таймыр",
+        facts: [
+            "Самый молодой народ Севера. Сформировались в XVIII–XIX веках из смешения эвенков, якутов и русских переселенцев.",
+            "Уникальное сочетание православного христианства с древним шаманизмом и верой в духов природы.",
+            "Признанные мастера ювелирной обработки бивня мамонта, создающие из него тончайшие скульптуры."
+        ],
+        images: ["https://cs11.livemaster.ru/storage/topic/NxN/b0/da/df587495e1d261a3e7cc665366faabce7d8aev.jpg?h=SN1RKCjxNhLdbQbhSXDtGg", "https://www.taimyr-museum.ru/sites/default/files/photo_5422721594083637043_y.jpg", "https://atlaskmns.ru/files/dolgany/people_dolgany_history_pic001.jpg"],
+        speech: "lan_dol/mp3", music: "mus_dol.mp3"
+    }
+};
+
+let currentNarod = null;
+let currentImgIdx = 0;
+let sliderTimer = null;
+let audioPlayer = new Audio(); 
+
+function handleAudio(type) {
+    // 2. Останавливаем старый звук, если он играл
+    audioPlayer.pause();
+    
+    // 3. Берем название файла из базы данных (напр. "музыка ительмены.mp3")
+    const fileName = (type === 'speech') ? currentNarod.speech : currentNarod.music;
+    
+    // 4. ПРИНУДИТЕЛЬНО обновляем путь к файлу
+    audioPlayer.src = fileName; 
+    
+    // 5. Команда load() заставляет браузер заново найти файл в папке
+    audioPlayer.load(); 
+    
+    // 6. Пытаемся запустить
+    audioPlayer.play()
+        .then(() => {
+            console.log("Играет файл: " + fileName);
+        })
+        .catch(e => {
+            // Если всё равно не поет — выводим точную ошибку в консоль (F12)
+            console.error("Ошибка! Проверьте файл " + fileName, e);
+            alert("Файл '" + fileName + "' не найден в папке или заблокирован браузером.");
+        });
+}
+
+function openPopUp(id) {
+    const item = narodData[id];
+    if (!item) return;
+    currentNarod = item;
+    currentImgIdx = 0;
+    document.getElementById('m-title').innerText = item.name;
+    document.getElementById('m-location').innerText = item.loc;
+    document.getElementById('m-desc').innerHTML = `<ul>${item.facts.map(f => `<li>${f}</li>`).join('')}</ul>`;
+    updateSliderImage();
+    document.getElementById('modal-overlay').style.display = 'block';
+    clearInterval(sliderTimer);
+    sliderTimer = setInterval(nextSlide, 8000); // Автоперелистывание каждые 12 секунд
+}
+
+function nextSlide() {
+    if (!currentNarod) return;
+    currentImgIdx = (currentImgIdx + 1) % currentNarod.images.length;
+    updateSliderImage();
+}
+
+function updateSliderImage() {
+    const imgElement = document.getElementById('m-img');
+    imgElement.style.opacity = 0;
+    setTimeout(() => {
+        imgElement.src = currentNarod.images[currentImgIdx];
+        imgElement.style.opacity = 1;
+    }, 400);
+}
+
+function closePopUp() {
+  document.getElementById('modal-overlay').style.display = 'none';
+    audioPlayer.pause(); // Вот эта строчка остановит музыку
+    clearInterval(sliderTimer);
+if (audioPlayer.context && audioPlayer.context.state === 'suspended') {
+    audioPlayer.context.resume();
+}
+}
+
+function handleAudio(type) {
+    audioPlayer.pause();
+    const fileName = (type === 'speech') ? currentNarod.speech : currentNarod.music;
+    
+    audioPlayer.src = fileName; 
+    audioPlayer.load(); // Обязательно добавьте эту строку!
+    
+    audioPlayer.play().catch(e => {
+        console.error("Критическая ошибка аудио:", e);
+    });
+}
+</script>
+</body>
+</html>
